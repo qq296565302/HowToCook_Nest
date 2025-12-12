@@ -24,10 +24,18 @@ export class RecipesService {
     const filter: any = {};
     if (keyword) {
       const regex = new RegExp(keyword, 'i');
-      filter.$or = [
+      (filter as { $or?: any[] }).$or = [
         { title: { $regex: regex } },
         { 'ingredients.name': { $regex: regex } },
       ];
+      const results = await this.dbHelper.findAll(filter);
+      return results.sort((a, b) => {
+        const aTitleMatch = regex.test(a.title);
+        const bTitleMatch = regex.test(b.title);
+        if (aTitleMatch && !bTitleMatch) return -1;
+        if (!aTitleMatch && bTitleMatch) return 1;
+        return 0;
+      });
     }
     return this.dbHelper.findAll(filter);
   }

@@ -18,5 +18,7 @@ async function bootstrap() {
 
   await app.listen(port);
   console.log(`Application is running on: ${await app.getUrl()}`);
+  console.log(`Swagger UI: ${await app.getUrl()}/api`);
+  console.log(`Swagger JSON: ${await app.getUrl()}/api-json`);
 }
 void bootstrap();
