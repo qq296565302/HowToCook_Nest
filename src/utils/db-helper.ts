@@ -1,0 +1,61 @@
+import { Model, Document } from 'mongoose';
+
+/**
+ * 数据库操作封装类
+ * Encapsulates basic CRUD operations for MongoDB using Mongoose.
+ */
+export class DbHelper<T extends Document> {
+  constructor(private readonly model: Model<T>) {}
+
+  /**
+   * 创建数据
+   * Create a new document.
+   * @param data Data to create
+   * @returns Created document
+   */
+  async create(data: any): Promise<T> {
+    const created = new this.model(data);
+    return created.save();
+  }
+
+  /**
+   * 查询所有数据
+   * Find all documents matching the filter.
+   * @param filter Query filter
+   * @returns Array of documents
+   */
+  async findAll(filter: any = {}): Promise<T[]> {
+    return this.model.find(filter).exec();
+  }
+
+  /**
+   * 查询单条数据
+   * Find one document matching the filter.
+   * @param filter Query filter
+   * @returns Document or null
+   */
+  async findOne(filter: any): Promise<T | null> {
+    return this.model.findOne(filter).exec();
+  }
+
+  /**
+   * 更新数据
+   * Update a document matching the filter.
+   * @param filter Query filter
+   * @param update Update data
+   * @returns Updated document or null
+   */
+  async update(filter: any, update: any): Promise<T | null> {
+    return this.model.findOneAndUpdate(filter, update, { new: true }).exec();
+  }
+
+  /**
+   * 删除数据
+   * Delete a document matching the filter.
+   * @param filter Query filter
+   * @returns Deleted document or null
+   */
+  async delete(filter: any): Promise<T | null> {
+    return this.model.findOneAndDelete(filter).exec();
+  }
+}
