@@ -8,7 +8,10 @@ import { DbHelper } from '../utils/db-helper';
 export class RecipesService {
   private dbHelper: DbHelper<RecipeDocument>;
 
-  constructor(@InjectModel(Recipe.name) private recipeModel: Model<RecipeDocument>) {
+  constructor(
+    @InjectModel(Recipe.name || 'Recipe')
+    private recipeModel: Model<RecipeDocument>,
+  ) {
     this.dbHelper = new DbHelper(this.recipeModel as any);
   }
 
@@ -17,7 +20,7 @@ export class RecipesService {
    * @param keyword 搜索关键字
    * @returns 匹配的菜谱列表
    */
-  async findByKeyword(keyword: string): Promise<Recipe[]> {
+  async findByKeyword(keyword?: string): Promise<Recipe[]> {
     const filter: any = {};
     if (keyword) {
       const regex = new RegExp(keyword, 'i');

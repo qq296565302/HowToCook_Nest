@@ -6,7 +6,7 @@ export type RecipeDocument = HydratedDocument<Recipe>;
 @Schema()
 export class Ingredient {
   @Prop()
-  name: string;
+  name: string; 
 
   // 可以在此处添加其他字段，如用量等
 }

@@ -9,8 +9,12 @@ export class RecipesController {
 
   @Get('getRecipe')
   @ApiOperation({ summary: 'Search recipes by keyword' })
-  @ApiQuery({ name: 'keyword', required: false, description: 'Keyword to search in title or ingredients' })
-  async getRecipe(@Query('keyword') keyword: string) {
+  @ApiQuery({
+    name: 'keyword',
+    required: false,
+    description: 'Keyword to search in title or ingredients',
+  })
+  async getRecipe(@Query('keyword') keyword?: string) {
     return this.recipesService.findByKeyword(keyword);
   }
 }
