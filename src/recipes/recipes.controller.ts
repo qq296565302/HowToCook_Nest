@@ -8,11 +8,11 @@ export class RecipesController {
   constructor(private readonly recipesService: RecipesService) {}
 
   @Get('getRecipe')
-  @ApiOperation({ summary: 'Search recipes by keyword' })
+  @ApiOperation({ summary: '根据关键字搜索菜谱' })
   @ApiQuery({
     name: 'keyword',
     required: false,
-    description: 'Keyword to search in title or ingredients',
+    description: '搜索关键字（支持多关键字，以逗号、空格或顿号分隔）',
   })
   async getRecipe(@Query('keyword') keyword?: string) {
     return this.recipesService.findByKeyword(keyword);

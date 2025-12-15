@@ -17,25 +17,45 @@ export class RecipesService {
 
   /**
    * 根据关键字模糊查询菜谱
+   * 支持多关键字，分隔符支持：, ， 空格 、
+   * 查询逻辑：Title 同时包含所有关键字 OR Ingredients 列表同时包含所有关键字
    * @param keyword 搜索关键字
    * @returns 匹配的菜谱列表
    */
   async findByKeyword(keyword?: string): Promise<Recipe[]> {
     const filter: any = {};
     if (keyword) {
-      const regex = new RegExp(keyword, 'i');
-      (filter as { $or?: any[] }).$or = [
-        { title: { $regex: regex } },
-        { 'ingredients.name': { $regex: regex } },
-      ];
-      const results = await this.dbHelper.findAll(filter);
-      return results.sort((a, b) => {
-        const aTitleMatch = regex.test(a.title);
-        const bTitleMatch = regex.test(b.title);
-        if (aTitleMatch && !bTitleMatch) return -1;
-        if (!aTitleMatch && bTitleMatch) return 1;
-        return 0;
-      });
+      // 分割关键字并过滤空字符串
+      const keywords = keyword
+        .split(/[,，\s、]+/)
+        .filter((k) => k.trim().length > 0);
+      if (keywords.length > 0) {
+        const regexes = keywords.map((k) => new RegExp(k, 'i'));
+
+        // 构造查询条件
+        // 1. Title 必须包含所有关键字
+        // 2. Ingredients 列表必须包含所有关键字 (即列表中至少有一个元素的 name 匹配 k1，且至少有一个匹配 k2...)
+        const ingredientConditions = regexes.map((r) => ({
+          'ingredients.name': { $regex: r },
+        }));
+
+        (filter as { $or?: any[] }).$or = [
+          { title: { $all: regexes } },
+          { $and: ingredientConditions },
+        ];
+
+        const results = await this.dbHelper.findAll(filter);
+
+        // 内存排序：优先显示 Title 匹配所有关键字的数据
+        return results.sort((a, b) => {
+          const aTitleMatch = regexes.every((r) => r.test(a.title));
+          const bTitleMatch = regexes.every((r) => r.test(b.title));
+
+          if (aTitleMatch && !bTitleMatch) return -1;
+          if (!aTitleMatch && bTitleMatch) return 1;
+          return 0;
+        });
+      }
     }
     return this.dbHelper.findAll(filter);
   }
