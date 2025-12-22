@@ -17,4 +17,9 @@ export class RecipesController {
   async getRecipe(@Query('keyword') keyword?: string) {
     return this.recipesService.findByKeyword(keyword);
   }
+  @Get('randomRecipe')
+  @ApiOperation({ summary: '随机获取一道菜谱' })
+  async randomRecipe() {
+    return this.recipesService.randomRecipe();
+  }
 }

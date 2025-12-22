@@ -58,4 +58,14 @@ export class DbHelper<T extends Document> {
   async delete(filter: any): Promise<T | null> {
     return this.model.findOneAndDelete(filter).exec();
   }
+
+  /**
+   * 随机获取数据
+   * Get random documents.
+   * @param size Number of documents to retrieve
+   * @returns Array of random documents
+   */
+  async sample(size: number = 1): Promise<T[] | null> {
+    return this.model.aggregate([{ $sample: { size } }]).exec();
+  }
 }

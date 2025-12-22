@@ -64,4 +64,13 @@ export class RecipesService {
   getHelper() {
     return this.dbHelper;
   }
+
+  /**
+   * 随机获取一道菜谱
+   * @returns 随机菜谱对象
+   */
+  async randomRecipe(): Promise<Recipe | null> {
+    const results = await this.dbHelper.sample(1);
+    return results[0] || null;
+  }
 }
