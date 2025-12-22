@@ -71,6 +71,6 @@ export class RecipesService {
    */
   async randomRecipe(): Promise<Recipe | null> {
     const results = await this.dbHelper.sample(1);
-    return results[0] || null;
+    return results?.[0] || null;
   }
 }
