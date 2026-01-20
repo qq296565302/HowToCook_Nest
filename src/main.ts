@@ -9,6 +9,9 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT') || 3003;
 
+  // 设置全局路由前缀
+  app.setGlobalPrefix('api');
+
   const config = new DocumentBuilder()
     .setTitle('HowToCook API')
     .setDescription('The HowToCook API description')

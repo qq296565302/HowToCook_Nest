@@ -22,4 +22,9 @@ export class RecipesController {
   async randomRecipe() {
     return this.recipesService.randomRecipe();
   }
+  @Get('getBabyFood')
+  @ApiOperation({ summary: '获取所有婴儿食品菜谱' })
+  async getBabyFood() {
+    return this.recipesService.getBabyFood();
+  }
 }

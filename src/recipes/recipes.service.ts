@@ -73,4 +73,12 @@ export class RecipesService {
     const results = await this.dbHelper.sample(1);
     return results?.[0] || null;
   }
+
+  /**
+   * 获取所有婴儿食品菜谱
+   * @returns 婴儿食品菜谱列表
+   */
+  async getBabyFood(): Promise<Recipe[]> {
+    return this.dbHelper.findAll({ category_code: 'baby_food' });
+  }
 }
