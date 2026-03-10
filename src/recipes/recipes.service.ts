@@ -81,4 +81,36 @@ export class RecipesService {
   async getBabyFood(): Promise<Recipe[]> {
     return this.dbHelper.findAll({ category_code: 'baby_food' });
   }
+
+  async findByTags(
+    tags: string,
+    excludeTitle?: string,
+    category_cn?: string,
+  ): Promise<Recipe[]> {
+    if (!tags || tags.trim().length === 0) {
+      return [];
+    }
+
+    const filter: any = {
+      tags: { $regex: tags, $options: 'i' },
+    };
+
+    if (excludeTitle) {
+      filter.title = { $ne: excludeTitle };
+    }
+
+    if (category_cn) {
+      filter.category_cn = category_cn;
+    }
+
+    const allMatches = await this.dbHelper.findAll(filter);
+
+    const maxCount = Math.min(allMatches.length, 5);
+    if (maxCount === 0) {
+      return [];
+    }
+
+    const shuffled = allMatches.sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, maxCount);
+  }
 }

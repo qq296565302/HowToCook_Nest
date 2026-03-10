@@ -27,4 +27,29 @@ export class RecipesController {
   async getBabyFood() {
     return this.recipesService.getBabyFood();
   }
+
+  @Get('getRecipeByTags')
+  @ApiOperation({ summary: '根据标签获取随机菜谱' })
+  @ApiQuery({
+    name: 'tags',
+    required: true,
+    description: '标签关键字，如"煮"',
+  })
+  @ApiQuery({
+    name: 'title',
+    required: false,
+    description: '排除的菜谱标题',
+  })
+  @ApiQuery({
+    name: 'category_cn',
+    required: false,
+    description: '菜谱分类，用于获取同分类数据',
+  })
+  async getRecipeByTags(
+    @Query('tags') tags: string,
+    @Query('title') title?: string,
+    @Query('category_cn') category_cn?: string,
+  ) {
+    return this.recipesService.findByTags(tags, title, category_cn);
+  }
 }

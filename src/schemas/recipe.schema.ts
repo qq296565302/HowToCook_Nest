@@ -20,6 +20,12 @@ export class Recipe {
 
   @Prop({ type: [IngredientSchema] })
   ingredients: Ingredient[];
+
+  @Prop({ type: [String], default: [] })
+  tags: string[];
+
+  @Prop()
+  category_cn: string;
 }
 
 export const RecipeSchema = SchemaFactory.createForClass(Recipe);
