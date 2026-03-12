@@ -16,8 +16,12 @@ async function bootstrap() {
     .setTitle('HowToCook API')
     .setDescription('The HowToCook API description')
     .setVersion('1.0')
+    .addTag('App')
+    .addTag('Recipes')
     .build();
-  const document = SwaggerModule.createDocument(app, config);
+  const document = SwaggerModule.createDocument(app, config, {
+    extraModels: [],
+  });
   SwaggerModule.setup('api', app, document);
 
   await app.listen(port);
