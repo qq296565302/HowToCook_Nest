@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Recipe, RecipeDocument } from '../schemas/recipe.schema';
+import { Tips, TipsDocument } from '../schemas/tips.schema';
 import { DbHelper } from '../utils/db-helper';
 
 @Injectable()
@@ -11,6 +12,8 @@ export class RecipesService {
   constructor(
     @InjectModel(Recipe.name || 'Recipe')
     private recipeModel: Model<RecipeDocument>,
+    @InjectModel(Tips.name || 'Tips')
+    private tipsModel: Model<TipsDocument>,
   ) {
     this.dbHelper = new DbHelper(this.recipeModel as any);
   }
@@ -112,5 +115,17 @@ export class RecipesService {
 
     const shuffled = allMatches.sort(() => Math.random() - 0.5);
     return shuffled.slice(0, maxCount);
+  }
+
+  async getTips(): Promise<Tips[]> {
+    return this.tipsModel
+      .find({})
+      .select('_id category_cn description title')
+      .lean()
+      .exec();
+  }
+
+  async getTipsDetail(id: string): Promise<Tips | null> {
+    return this.tipsModel.findOne({ _id: id }).lean().exec();
   }
 }

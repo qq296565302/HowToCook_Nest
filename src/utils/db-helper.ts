@@ -22,9 +22,13 @@ export class DbHelper<T extends Document> {
    * 查询所有数据
    * Find all documents matching the filter.
    * @param filter Query filter
+   * @param selectFields Fields to return (optional)
    * @returns Array of documents
    */
-  async findAll(filter: any = {}): Promise<T[]> {
+  async findAll(filter: any = {}, selectFields?: string): Promise<T[]> {
+    if (selectFields) {
+      return this.model.find(filter).select(selectFields).exec();
+    }
     return this.model.find(filter).exec();
   }
 

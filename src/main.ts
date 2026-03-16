@@ -18,6 +18,7 @@ async function bootstrap() {
     .setVersion('1.0')
     .addTag('App')
     .addTag('Recipes')
+    .addTag('Chat')
     .build();
   const document = SwaggerModule.createDocument(app, config, {
     extraModels: [],

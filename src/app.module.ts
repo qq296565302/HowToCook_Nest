@@ -4,12 +4,14 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { RecipesModule } from './recipes/recipes.module';
+import { ChatModule } from './chat/chat.module';
+import { loadEnvConfig } from './config/env.config';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
-      envFilePath: `.env.${process.env.NODE_ENV || 'development'}`,
       isGlobal: true,
+      load: [() => loadEnvConfig()],
     }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
@@ -19,6 +21,7 @@ import { RecipesModule } from './recipes/recipes.module';
       inject: [ConfigService],
     }),
     RecipesModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [AppService],

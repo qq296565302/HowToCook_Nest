@@ -17,11 +17,13 @@ export class RecipesController {
   async getRecipe(@Query('keyword') keyword?: string) {
     return this.recipesService.findByKeyword(keyword);
   }
+
   @Get('randomRecipe')
   @ApiOperation({ summary: '随机获取一道菜谱' })
   async randomRecipe() {
     return this.recipesService.randomRecipe();
   }
+
   @Get('getBabyFood')
   @ApiOperation({ summary: '获取所有婴儿食品菜谱' })
   async getBabyFood() {
@@ -51,5 +53,22 @@ export class RecipesController {
     @Query('category_cn') category_cn?: string,
   ) {
     return this.recipesService.findByTags(tags, title, category_cn);
+  }
+
+  @Get('getTips')
+  @ApiOperation({ summary: '获取所有提示列表' })
+  async getTips() {
+    return this.recipesService.getTips();
+  }
+
+  @Get('tipsDetail')
+  @ApiOperation({ summary: '获取提示详情' })
+  @ApiQuery({
+    name: 'id',
+    required: true,
+    description: '提示ID',
+  })
+  async getTipsDetail(@Query('id') id: string) {
+    return this.recipesService.getTipsDetail(id);
   }
 }
