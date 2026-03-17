@@ -5,6 +5,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { RecipesModule } from './recipes/recipes.module';
 import { ChatModule } from './chat/chat.module';
+import { StatusModule } from './status/status.module';
 import { loadEnvConfig } from './config/env.config';
 
 @Module({
@@ -22,6 +23,7 @@ import { loadEnvConfig } from './config/env.config';
     }),
     RecipesModule,
     ChatModule,
+    StatusModule,
   ],
   controllers: [AppController],
   providers: [AppService],

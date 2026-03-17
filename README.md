@@ -51,6 +51,11 @@ npm run start:prod
 | 接口 | 方法 | 说明 |
 |------|------|------|
 | `/api` | GET | 服务状态查询 |
+
+### Status 模块
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
 | `/api/status` | GET | 获取服务运行状态（内存、CPU、数据库等） |
 
 ### Recipes 模块
@@ -74,59 +79,84 @@ npm run start:prod
 
 ### GET /api/status
 
-获取服务运行状态信息。
+获取服务运行状态信息，所有数值均为纯数字，方便前端计算和绘图。
 
 **返回示例**：
 
 ```json
 {
-  "success": true,
-  "data": {
-    "server": {
-      "uptime": 3600.5,
-      "nodeVersion": "v20.x.x",
-      "platform": "win32",
-      "cpuCores": 4,
-      "totalMemory": "16.00 GB",
-      "freeMemory": "8.50 GB"
-    },
-    "process": {
-      "memory": {
-        "rss": "120.50 MB",
-        "heapTotal": "80.00 MB",
-        "heapUsed": "45.00 MB",
-        "external": "2.00 MB"
-      },
-      "cpu": {
-        "user": 5000000,
-        "system": 3000000
-      }
-    },
-    "database": {
-      "status": "connected",
-      "name": "HowToCook"
-    },
-    "timestamp": "2026/3/17 12:00:00"
+  "health_status": "healthy",
+  "timestamp": "2026-03-17T21:30:00.000Z",
+  "server": {
+    "uptime_seconds": 3600,
+    "node_version": "v20.10.0",
+    "platform": "win32",
+    "os_type": "Windows_NT",
+    "os_version": "10.0.19045",
+    "cpu_cores": 4,
+    "cpu_model": "Intel(R) Core(TM) i7-10700",
+    "total_memory_bytes": 17179869184,
+    "free_memory_bytes": 8589934592,
+    "memory_usage_percent": 50.0,
+    "load_average": null
+  },
+  "process": {
+    "pid": 12345,
+    "uptime_seconds": 1800,
+    "memory_rss_bytes": 125829120,
+    "heap_total_bytes": 83886080,
+    "heap_used_bytes": 47185920,
+    "external_bytes": 2097152,
+    "memory_usage_percent": 0.73,
+    "cpu_usage_percent": 25.5
+  },
+  "database": {
+    "status": "connected",
+    "name": "HowToCook",
+    "latency_ms": 5.2
   }
 }
 ```
 
 **字段说明**：
 
-| 字段 | 说明 |
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| health_status | string | 综合健康状态：healthy / warning / critical |
+| timestamp | string | ISO 8601 时间戳 |
+| **server** | | 服务器整机信息 |
+| server.uptime_seconds | number | 系统运行时间（秒） |
+| server.node_version | string | Node.js 版本 |
+| server.platform | string | 操作系统平台 |
+| server.os_type | string | 操作系统类型 |
+| server.os_version | string | 操作系统版本 |
+| server.cpu_cores | number | CPU 核心数 |
+| server.cpu_model | string | CPU 型号 |
+| server.total_memory_bytes | number | 总内存（字节） |
+| server.free_memory_bytes | number | 空闲内存（字节） |
+| server.memory_usage_percent | number | 内存使用率（百分比） |
+| server.load_average | number[] | 系统负载（Windows 下为 null） |
+| **process** | | Node.js 进程信息 |
+| process.pid | number | 进程 ID |
+| process.uptime_seconds | number | 进程运行时间（秒） |
+| process.memory_rss_bytes | number | 物理内存占用（字节） |
+| process.heap_total_bytes | number | 堆内存总量（字节） |
+| process.heap_used_bytes | number | 堆内存已用（字节） |
+| process.external_bytes | number | 外部内存（字节） |
+| process.memory_usage_percent | number | 进程内存使用率（百分比） |
+| process.cpu_usage_percent | number | CPU 使用率（百分比） |
+| **database** | | 数据库信息 |
+| database.status | string | 连接状态：connected / disconnected / connecting / error |
+| database.name | string | 数据库名称 |
+| database.latency_ms | number | 响应延迟（毫秒） |
+
+**健康状态判断逻辑**：
+
+| 状态 | 条件 |
 |------|------|
-| server.uptime | 服务运行时间（秒） |
-| server.nodeVersion | Node.js 版本 |
-| server.platform | 操作系统平台 |
-| server.cpuCores | CPU 核心数 |
-| server.totalMemory | 服务器总内存 |
-| server.freeMemory | 服务器空闲内存 |
-| process.memory.rss | 进程物理内存占用 |
-| process.memory.heapUsed | 堆内存使用量 |
-| process.cpu.user | CPU 用户态时间（微秒） |
-| process.cpu.system | CPU 系统态时间（微秒） |
-| database.status | 数据库连接状态 |
-| database.name | 数据库名称 |
+| critical | 内存使用率 > 90% 或 数据库断开 |
+| warning | 内存使用率 > 80% |
+| healthy | 其他情况 |
 
 ### GET /api/getRecipeByTags
 
