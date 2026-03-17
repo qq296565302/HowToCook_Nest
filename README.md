@@ -1,98 +1,189 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# HowToCook-Nest
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+基于 NestJS 开发的菜谱服务 API，提供菜谱搜索、AI 对话、烹饪技巧查询等功能。
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## 技术栈
 
-## Description
+- **框架**: NestJS
+- **数据库**: MongoDB (Mongoose)
+- **API 文档**: Swagger
+- **AI 对接**: OpenAI 兼容 API
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## 快速开始
 
-## Project setup
+### 安装依赖
 
 ```bash
-$ npm install
+npm install
 ```
 
-## Compile and run the project
+### 配置环境变量
+
+创建 `.env.local` 文件：
+
+```env
+OPENAI_API_KEY=your_api_key
+OPENAI_BASE_URL=https://api.edgefn.net/v1
+OPENAI_MODEL=your_model_name
+MONGODB_URI=mongodb://localhost:27017/HowToCook
+PORT=3003
+```
+
+### 运行项目
 
 ```bash
-# development
-$ npm run start
+# 开发模式
+npm run start:dev
 
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+# 生产模式
+npm run build
+npm run start:prod
 ```
 
-## Run tests
+### 访问 API 文档
+
+启动服务后访问：`http://localhost:3003/api`
+
+## API 接口
+
+### App 模块
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api` | GET | 服务状态查询 |
+| `/api/status` | GET | 获取服务运行状态（内存、CPU、数据库等） |
+
+### Recipes 模块
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/getRecipe` | GET | 根据关键字搜索菜谱 |
+| `/api/randomRecipe` | GET | 随机获取一道菜谱 |
+| `/api/getBabyFood` | GET | 获取所有婴儿食品菜谱 |
+| `/api/getRecipeByTags` | GET | 根据标签获取随机菜谱（最多5条） |
+| `/api/getTips` | GET | 获取所有烹饪技巧列表 |
+| `/api/tipsDetail` | GET | 获取烹饪技巧详情 |
+
+### Chat 模块
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/chat` | POST | AI 对话接口 |
+
+## 接口详情
+
+### GET /api/status
+
+获取服务运行状态信息。
+
+**返回示例**：
+
+```json
+{
+  "success": true,
+  "data": {
+    "server": {
+      "uptime": 3600.5,
+      "nodeVersion": "v20.x.x",
+      "platform": "win32",
+      "cpuCores": 4,
+      "totalMemory": "16.00 GB",
+      "freeMemory": "8.50 GB"
+    },
+    "process": {
+      "memory": {
+        "rss": "120.50 MB",
+        "heapTotal": "80.00 MB",
+        "heapUsed": "45.00 MB",
+        "external": "2.00 MB"
+      },
+      "cpu": {
+        "user": 5000000,
+        "system": 3000000
+      }
+    },
+    "database": {
+      "status": "connected",
+      "name": "HowToCook"
+    },
+    "timestamp": "2026/3/17 12:00:00"
+  }
+}
+```
+
+**字段说明**：
+
+| 字段 | 说明 |
+|------|------|
+| server.uptime | 服务运行时间（秒） |
+| server.nodeVersion | Node.js 版本 |
+| server.platform | 操作系统平台 |
+| server.cpuCores | CPU 核心数 |
+| server.totalMemory | 服务器总内存 |
+| server.freeMemory | 服务器空闲内存 |
+| process.memory.rss | 进程物理内存占用 |
+| process.memory.heapUsed | 堆内存使用量 |
+| process.cpu.user | CPU 用户态时间（微秒） |
+| process.cpu.system | CPU 系统态时间（微秒） |
+| database.status | 数据库连接状态 |
+| database.name | 数据库名称 |
+
+### GET /api/getRecipeByTags
+
+根据标签获取随机菜谱。
+
+**参数**：
+
+| 参数 | 必填 | 说明 |
+|------|------|------|
+| tags | 是 | 标签关键字，如"煮" |
+| title | 否 | 排除的菜谱标题 |
+| category_cn | 否 | 菜谱分类 |
+
+**示例**：`/api/getRecipeByTags?tags=煮&title=红烧肉&category_cn=肉类`
+
+### POST /api/chat
+
+AI 对话接口。
+
+**请求体**：
+
+```json
+{
+  "question": "红烧肉怎么做？"
+}
+```
+
+**返回**：
+
+```json
+{
+  "success": true,
+  "data": "红烧肉是一道经典的中式菜肴..."
+}
+```
+
+## 部署
+
+### 使用 PM2 部署
 
 ```bash
-# unit tests
-$ npm run test
+# 安装 PM2
+npm install -g pm2
 
-# e2e tests
-$ npm run test:e2e
+# 构建项目
+npm run build
 
-# test coverage
-$ npm run test:cov
+# 启动服务
+pm2 start dist/main.js --name how-to-cook-nest
+
+# 查看状态
+pm2 status
+
+# 查看日志
+pm2 logs how-to-cook-nest
 ```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
 
 ## License
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+MIT

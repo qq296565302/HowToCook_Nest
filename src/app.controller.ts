@@ -12,4 +12,10 @@ export class AppController {
   getHello(): string {
     return this.appService.getHello();
   }
+
+  @Get('status')
+  @ApiOperation({ summary: '获取服务运行状态' })
+  getStatus() {
+    return this.appService.getStatus();
+  }
 }
