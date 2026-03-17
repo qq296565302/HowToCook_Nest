@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { InjectConnection } from '@nestjs/mongoose';
+import { Connection } from 'mongoose';
 import * as os from 'os';
-import * as mongoose from 'mongoose';
 
 @Injectable()
 export class AppService {
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    @InjectConnection() private readonly connection: Connection,
+  ) {}
 
   getHello(): string {
     return JSON.stringify({
@@ -25,11 +29,10 @@ export class AppService {
     let dbStatus = 'disconnected';
     let dbName = '';
     try {
-      const conn = mongoose.connection;
-      const readyState = conn.readyState as number;
+      const readyState = this.connection.readyState as number;
       if (readyState === 1) {
         dbStatus = 'connected';
-        dbName = conn.name || '';
+        dbName = this.connection.name || '';
       } else if (readyState === 2) {
         dbStatus = 'connecting';
       } else {
