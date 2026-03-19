@@ -217,3 +217,11 @@ pm2 logs how-to-cook-nest
 ## License
 
 MIT
+
+## 推送到 Gitee
+
+git push origin master
+
+## 推送到 GitHub
+
+git push github master
