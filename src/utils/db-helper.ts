@@ -23,13 +23,28 @@ export class DbHelper<T extends Document> {
    * Find all documents matching the filter.
    * @param filter Query filter
    * @param selectFields Fields to return (optional)
+   * @param page Page number (optional, 1-based)
+   * @param limit Items per page (optional)
    * @returns Array of documents
    */
-  async findAll(filter: any = {}, selectFields?: string): Promise<T[]> {
+  async findAll(
+    filter: any = {},
+    selectFields?: string,
+    page?: number,
+    limit?: number,
+  ): Promise<T[]> {
+    let query = this.model.find(filter);
+
     if (selectFields) {
-      return this.model.find(filter).select(selectFields).exec();
+      query = query.select(selectFields) as any;
     }
-    return this.model.find(filter).exec();
+
+    if (page && limit) {
+      const skip = (page - 1) * limit;
+      query = query.skip(skip).limit(limit) as any;
+    }
+
+    return query.exec() as any;
   }
 
   /**

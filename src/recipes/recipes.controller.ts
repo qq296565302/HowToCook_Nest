@@ -14,8 +14,42 @@ export class RecipesController {
     required: false,
     description: '搜索关键字（支持多关键字，以逗号、空格或顿号分隔）',
   })
-  async getRecipe(@Query('keyword') keyword?: string) {
-    return this.recipesService.findByKeyword(keyword);
+  @ApiQuery({
+    name: 'category_cn',
+    required: false,
+    description: '菜谱分类',
+  })
+  @ApiQuery({
+    name: 'tag',
+    required: false,
+    description: '菜谱标签',
+  })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    description: '页码（从1开始）',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    description: '每页数量',
+  })
+  async getRecipe(
+    @Query('keyword') keyword?: string,
+    @Query('category_cn') category_cn?: string,
+    @Query('tag') tag?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const pageNum = page ? parseInt(page, 10) : undefined;
+    const limitNum = limit ? parseInt(limit, 10) : undefined;
+    return this.recipesService.findByKeyword(
+      keyword,
+      category_cn,
+      tag,
+      pageNum,
+      limitNum,
+    );
   }
 
   @Get('randomRecipe')
@@ -70,5 +104,17 @@ export class RecipesController {
   })
   async getTipsDetail(@Query('id') id: string) {
     return this.recipesService.getTipsDetail(id);
+  }
+
+  @Get('getCategories')
+  @ApiOperation({ summary: '获取所有菜谱分类' })
+  async getCategories() {
+    return this.recipesService.getCategoryStats();
+  }
+
+  @Get('getTags')
+  @ApiOperation({ summary: '获取所有菜谱标签' })
+  async getTags() {
+    return this.recipesService.getTagsStats();
   }
 }
