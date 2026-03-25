@@ -53,7 +53,7 @@ export class RecipesController {
   }
 
   @Get('randomRecipe')
-  @ApiOperation({ summary: '随机获取一道菜谱' })
+  @ApiOperation({ summary: '随机获取两道不重复的菜谱（排除半成品和调料）' })
   async randomRecipe() {
     return this.recipesService.randomRecipe();
   }

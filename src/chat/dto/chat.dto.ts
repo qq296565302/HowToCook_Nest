@@ -29,3 +29,38 @@ export class ChatResponseDto {
   })
   message?: string;
 }
+
+export class TtsRequestDto {
+  @ApiProperty({
+    description: '要转换为语音的文本',
+    example: '你好，欢迎使用语音合成服务',
+  })
+  text: string;
+}
+
+export class TtsMessageDto {
+  @ApiProperty({
+    description: '消息角色',
+    example: 'user',
+    enum: ['user', 'assistant'],
+  })
+  role: 'user' | 'assistant';
+
+  @ApiProperty({
+    description: '消息内容',
+    example: '你好',
+  })
+  content: string;
+}
+
+export class TtsConversationDto {
+  @ApiProperty({
+    description: '对话消息列表（必须包含 assistant 角色的消息）',
+    type: [TtsMessageDto],
+    example: [
+      { role: 'user', content: '你好，今天天气怎么样？' },
+      { role: 'assistant', content: '今天天气很好，阳光明媚。' },
+    ],
+  })
+  messages: TtsMessageDto[];
+}

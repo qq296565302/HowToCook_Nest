@@ -106,7 +106,7 @@ export class StatusService {
     const totalCpuMicros = userDiff + systemDiff;
 
     const cpuCores = os.cpus().length;
-    const cpuPercent = (totalCpuMicros / timeDiffMicros) * 100 / cpuCores;
+    const cpuPercent = ((totalCpuMicros / timeDiffMicros) * 100) / cpuCores;
 
     this.lastCpuUsage = currentCpuUsage;
     this.lastCheckTime = currentTime;
@@ -117,7 +117,8 @@ export class StatusService {
   private async getDatabaseStatus(): Promise<DatabaseStatusDto> {
     const startTime = Date.now();
 
-    let status: 'connected' | 'disconnected' | 'connecting' | 'error' = 'disconnected';
+    let status: 'connected' | 'disconnected' | 'connecting' | 'error' =
+      'disconnected';
     let name = '';
 
     try {

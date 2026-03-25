@@ -1,90 +1,72 @@
 import { Model, Document } from 'mongoose';
 
-/**
- * 数据库操作封装类
- * Encapsulates basic CRUD operations for MongoDB using Mongoose.
- */
 export class DbHelper<T extends Document> {
   constructor(private readonly model: Model<T>) {}
 
-  /**
-   * 创建数据
-   * Create a new document.
-   * @param data Data to create
-   * @returns Created document
-   */
-  async create(data: any): Promise<T> {
+  async create(data: Omit<T, keyof Document>): Promise<T> {
     const created = new this.model(data);
     return created.save();
   }
 
-  /**
-   * 查询所有数据
-   * Find all documents matching the filter.
-   * @param filter Query filter
-   * @param selectFields Fields to return (optional)
-   * @param page Page number (optional, 1-based)
-   * @param limit Items per page (optional)
-   * @returns Array of documents
-   */
   async findAll(
-    filter: any = {},
+    filter: Record<string, unknown> = {},
     selectFields?: string,
     page?: number,
     limit?: number,
   ): Promise<T[]> {
-    let query = this.model.find(filter);
+    let query = this.model.find(
+      filter as unknown as Parameters<typeof this.model.find>[0],
+    );
 
     if (selectFields) {
-      query = query.select(selectFields) as any;
+      query = query.select(selectFields) as typeof query;
     }
 
     if (page && limit) {
       const skip = (page - 1) * limit;
-      query = query.skip(skip).limit(limit) as any;
+      query = query.skip(skip).limit(limit);
     }
 
-    return query.exec() as any;
+    return query.exec();
   }
 
-  /**
-   * 查询单条数据
-   * Find one document matching the filter.
-   * @param filter Query filter
-   * @returns Document or null
-   */
-  async findOne(filter: any): Promise<T | null> {
-    return this.model.findOne(filter).exec();
+  async findOne(filter: Record<string, unknown>): Promise<T | null> {
+    return this.model
+      .findOne(filter as unknown as Parameters<typeof this.model.findOne>[0])
+      .exec();
   }
 
-  /**
-   * 更新数据
-   * Update a document matching the filter.
-   * @param filter Query filter
-   * @param update Update data
-   * @returns Updated document or null
-   */
-  async update(filter: any, update: any): Promise<T | null> {
-    return this.model.findOneAndUpdate(filter, update, { new: true }).exec();
+  async update(
+    filter: Record<string, unknown>,
+    update: Record<string, unknown>,
+  ): Promise<T | null> {
+    return this.model
+      .findOneAndUpdate(
+        filter as unknown as Parameters<typeof this.model.findOneAndUpdate>[0],
+        update as unknown as Parameters<typeof this.model.findOneAndUpdate>[1],
+        { new: true },
+      )
+      .exec();
   }
 
-  /**
-   * 删除数据
-   * Delete a document matching the filter.
-   * @param filter Query filter
-   * @returns Deleted document or null
-   */
-  async delete(filter: any): Promise<T | null> {
-    return this.model.findOneAndDelete(filter).exec();
+  async delete(filter: Record<string, unknown>): Promise<T | null> {
+    return this.model
+      .findOneAndDelete(
+        filter as unknown as Parameters<typeof this.model.findOneAndDelete>[0],
+      )
+      .exec();
   }
 
-  /**
-   * 随机获取数据
-   * Get random documents.
-   * @param size Number of documents to retrieve
-   * @returns Array of random documents
-   */
-  async sample(size: number = 1): Promise<T[] | null> {
-    return this.model.aggregate([{ $sample: { size } }]).exec();
+  async sample(size: number = 1): Promise<T[]> {
+    return this.model.aggregate<T>([{ $sample: { size } }]).exec();
+  }
+
+  async sampleWithFilter(
+    filter: Record<string, unknown> = {},
+    size: number = 1,
+  ): Promise<T[]> {
+    return this.model
+      .aggregate<T>([{ $match: filter }, { $sample: { size } }])
+      .exec();
   }
 }

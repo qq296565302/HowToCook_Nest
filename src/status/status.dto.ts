@@ -21,7 +21,10 @@ export class ServerStatusDto {
   @ApiProperty({ description: 'CPU 核心数', example: 4 })
   cpu_cores: number;
 
-  @ApiProperty({ description: 'CPU 型号', example: 'Intel(R) Core(TM) i7-10700' })
+  @ApiProperty({
+    description: 'CPU 型号',
+    example: 'Intel(R) Core(TM) i7-10700',
+  })
   cpu_model: string;
 
   @ApiProperty({ description: '总内存（字节）', example: 17179869184 })
@@ -33,7 +36,11 @@ export class ServerStatusDto {
   @ApiProperty({ description: '内存使用率（百分比，0-100）', example: 50.0 })
   memory_usage_percent: number;
 
-  @ApiProperty({ description: '系统负载（1/5/15分钟），Windows下可能为null', example: [1.5, 1.2, 1.0], required: false })
+  @ApiProperty({
+    description: '系统负载（1/5/15分钟），Windows下可能为null',
+    example: [1.5, 1.2, 1.0],
+    required: false,
+  })
   load_average: number[] | null;
 }
 
@@ -56,7 +63,10 @@ export class ProcessStatusDto {
   @ApiProperty({ description: '外部内存（字节）', example: 2097152 })
   external_bytes: number;
 
-  @ApiProperty({ description: '进程内存使用率（百分比，0-100）', example: 45.5 })
+  @ApiProperty({
+    description: '进程内存使用率（百分比，0-100）',
+    example: 45.5,
+  })
   memory_usage_percent: number;
 
   @ApiProperty({ description: 'CPU 使用率（百分比，0-100）', example: 25.5 })
@@ -64,7 +74,10 @@ export class ProcessStatusDto {
 }
 
 export class DatabaseStatusDto {
-  @ApiProperty({ description: '数据库连接状态', enum: ['connected', 'disconnected', 'connecting', 'error'] })
+  @ApiProperty({
+    description: '数据库连接状态',
+    enum: ['connected', 'disconnected', 'connecting', 'error'],
+  })
   status: 'connected' | 'disconnected' | 'connecting' | 'error';
 
   @ApiProperty({ description: '数据库名称', example: 'HowToCook' })
@@ -75,10 +88,16 @@ export class DatabaseStatusDto {
 }
 
 export class StatusResponseDto {
-  @ApiProperty({ description: '综合健康状态', enum: ['healthy', 'warning', 'critical'] })
+  @ApiProperty({
+    description: '综合健康状态',
+    enum: ['healthy', 'warning', 'critical'],
+  })
   health_status: HealthStatus;
 
-  @ApiProperty({ description: '响应时间戳（ISO 8601格式）', example: '2026-03-17T21:30:00.000Z' })
+  @ApiProperty({
+    description: '响应时间戳（ISO 8601格式）',
+    example: '2026-03-17T21:30:00.000Z',
+  })
   timestamp: string;
 
   @ApiProperty({ description: '服务器状态' })

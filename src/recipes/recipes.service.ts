@@ -87,12 +87,16 @@ export class RecipesService {
   }
 
   /**
-   * 随机获取一道菜谱
-   * @returns 随机菜谱对象
+   * 随机获取两道不重复的菜谱
+   * 排除 category_cn 为"半成品"或"调料"的数据
+   * @returns 随机菜谱数组
    */
-  async randomRecipe(): Promise<Recipe | null> {
-    const results = await this.dbHelper.sample(1);
-    return results?.[0] || null;
+  async randomRecipe(): Promise<Recipe[]> {
+    const filter = {
+      category_cn: { $nin: ['半成品', '调料'] },
+    };
+    const results = await this.dbHelper.sampleWithFilter(filter, 2);
+    return results || [];
   }
 
   /**

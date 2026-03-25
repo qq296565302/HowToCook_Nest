@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios, { AxiosError } from 'axios';
 import { ChatResponseDto } from './dto/chat.dto';
@@ -25,16 +25,32 @@ interface OpenAIResponse {
   };
 }
 
+type AuthType = 'bearer' | 'api-key';
+
 @Injectable()
 export class ChatService {
   private readonly apiKey: string;
   private readonly baseURL: string;
   private readonly model: string;
+  private readonly authType: AuthType;
+
+  private readonly ttsApiKey: string;
+  private readonly ttsBaseURL: string;
+  private readonly ttsModel: string;
+  private readonly ttsAuthType: AuthType;
 
   constructor(private readonly configService: ConfigService) {
     this.apiKey = this.configService.get<string>('OPENAI_API_KEY') || '';
     this.baseURL = this.configService.get<string>('OPENAI_BASE_URL') || '';
     this.model = this.configService.get<string>('OPENAI_MODEL') || '';
+    this.authType = (this.configService.get<string>('OPENAI_AUTH_TYPE') ||
+      'bearer') as AuthType;
+
+    this.ttsApiKey = this.configService.get<string>('TTS_API_KEY') || '';
+    this.ttsBaseURL = this.configService.get<string>('TTS_BASE_URL') || '';
+    this.ttsModel = this.configService.get<string>('TTS_MODEL') || '';
+    this.ttsAuthType = (this.configService.get<string>('TTS_AUTH_TYPE') ||
+      'bearer') as AuthType;
 
     if (!this.apiKey) {
       throw new Error('OPENAI_API_KEY is not configured');
@@ -45,6 +61,20 @@ export class ChatService {
     if (!this.model) {
       throw new Error('OPENAI_MODEL is not configured');
     }
+  }
+
+  private getAuthHeaders(): Record<string, string> {
+    if (this.authType === 'api-key') {
+      return { 'api-key': this.apiKey };
+    }
+    return { Authorization: `Bearer ${this.apiKey}` };
+  }
+
+  private getTtsAuthHeaders(): Record<string, string> {
+    if (this.ttsAuthType === 'api-key') {
+      return { 'api-key': this.ttsApiKey };
+    }
+    return { Authorization: `Bearer ${this.ttsApiKey}` };
   }
 
   async chat(question: string): Promise<ChatResponseDto> {
@@ -66,17 +96,13 @@ export class ChatService {
       const url = `${this.baseURL}/chat/completions`;
       console.log(`[ChatService] Request URL: ${url}`);
 
-      const response = await axios.post<OpenAIResponse>(
-        url,
-        requestData,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${this.apiKey}`,
-          },
-          timeout: 120000,
+      const response = await axios.post<OpenAIResponse>(url, requestData, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...this.getAuthHeaders(),
         },
-      );
+        timeout: 120000,
+      });
 
       console.log(`[ChatService] Response status: ${response.status}`);
 
@@ -113,9 +139,7 @@ export class ChatService {
         });
 
         const errorMessage =
-          axiosError.response?.data ||
-          axiosError.message ||
-          '请求 AI 服务失败';
+          axiosError.response?.data || axiosError.message || '请求 AI 服务失败';
 
         return {
           success: false,
@@ -127,6 +151,56 @@ export class ChatService {
         success: false,
         message: '未知错误',
       };
+    }
+  }
+
+  async tts(
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>,
+  ): Promise<{ data: Buffer; contentType: string }> {
+    try {
+      const url = `${this.ttsBaseURL}/chat/completions`;
+
+      const requestData = {
+        model: this.ttsModel,
+        messages: messages,
+        audio: {
+          format: 'wav',
+          voice: 'mimo_default',
+        },
+      };
+
+      console.log('[TTS] Request URL:', url);
+      console.log('[TTS] Request Data:', JSON.stringify(requestData, null, 2));
+
+      const response = await axios.post(url, requestData, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...this.getTtsAuthHeaders(),
+        },
+        responseType: 'arraybuffer',
+        timeout: 120000,
+      });
+
+      const contentType =
+        (response.headers['content-type'] as string) || 'audio/wav';
+
+      return {
+        data: Buffer.from(response.data as ArrayBuffer),
+        contentType,
+      };
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        const axiosError = error as AxiosError;
+        console.error('[TTS] Error status:', axiosError.response?.status);
+        console.error(
+          '[TTS] Error data:',
+          axiosError.response?.data?.toString(),
+        );
+        throw new Error(
+          `TTS 请求失败: ${axiosError.response?.status || axiosError.message}`,
+        );
+      }
+      throw new Error('TTS 未知错误');
     }
   }
 }
