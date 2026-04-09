@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios, { AxiosError } from 'axios';
-import { ChatResponseDto } from './dto/chat.dto';
+import { ChatResponseDto, RecipeContextDto } from './dto/chat.dto';
 
 interface OpenAIMessage {
   role: 'user' | 'assistant' | 'system';
@@ -27,84 +27,105 @@ interface OpenAIResponse {
 
 type AuthType = 'bearer' | 'api-key';
 
+interface ServiceConfig {
+  apiKey: string;
+  baseURL: string;
+  model: string;
+  authType: AuthType;
+}
+
 @Injectable()
 export class ChatService {
-  private readonly apiKey: string;
-  private readonly baseURL: string;
-  private readonly model: string;
-  private readonly authType: AuthType;
-
-  private readonly ttsApiKey: string;
-  private readonly ttsBaseURL: string;
-  private readonly ttsModel: string;
-  private readonly ttsAuthType: AuthType;
+  private readonly logger = new Logger(ChatService.name);
+  
+  private readonly chatConfig: ServiceConfig;
+  private readonly ttsConfig: ServiceConfig;
 
   constructor(private readonly configService: ConfigService) {
-    this.apiKey = this.configService.get<string>('OPENAI_API_KEY') || '';
-    this.baseURL = this.configService.get<string>('OPENAI_BASE_URL') || '';
-    this.model = this.configService.get<string>('OPENAI_MODEL') || '';
-    this.authType = (this.configService.get<string>('OPENAI_AUTH_TYPE') ||
-      'bearer') as AuthType;
+    this.chatConfig = this.initServiceConfig('OPENAI');
+    this.ttsConfig = this.initServiceConfig('TTS');
 
-    this.ttsApiKey = this.configService.get<string>('TTS_API_KEY') || '';
-    this.ttsBaseURL = this.configService.get<string>('TTS_BASE_URL') || '';
-    this.ttsModel = this.configService.get<string>('TTS_MODEL') || '';
-    this.ttsAuthType = (this.configService.get<string>('TTS_AUTH_TYPE') ||
-      'bearer') as AuthType;
+    this.validateRequiredConfigs();
+  }
 
-    if (!this.apiKey) {
-      throw new Error('OPENAI_API_KEY is not configured');
+  private initServiceConfig(prefix: string): ServiceConfig {
+    return {
+      apiKey: this.configService.get<string>(`${prefix}_API_KEY`) || '',
+      baseURL: this.configService.get<string>(`${prefix}_BASE_URL`) || '',
+      model: this.configService.get<string>(`${prefix}_MODEL`) || '',
+      authType: (this.configService.get<string>(`${prefix}_AUTH_TYPE`) ||
+        'bearer') as AuthType,
+    };
+  }
+
+  private validateRequiredConfigs(): void {
+    const requiredFields = [
+      { config: this.chatConfig, name: 'OPENAI' },
+    ];
+
+    for (const { config, name } of requiredFields) {
+      if (!config.apiKey) {
+        throw new Error(`${name}_API_KEY is not configured`);
+      }
+      if (!config.baseURL) {
+        throw new Error(`${name}_BASE_URL is not configured`);
+      }
+      if (!config.model) {
+        throw new Error(`${name}_MODEL is not configured`);
+      }
     }
-    if (!this.baseURL) {
-      throw new Error('OPENAI_BASE_URL is not configured');
-    }
-    if (!this.model) {
-      throw new Error('OPENAI_MODEL is not configured');
+
+    if (this.ttsConfig.apiKey && !this.ttsConfig.model) {
+      this.logger.warn('TTS_API_KEY is configured but TTS_MODEL is missing');
     }
   }
 
-  private getAuthHeaders(): Record<string, string> {
-    if (this.authType === 'api-key') {
-      return { 'api-key': this.apiKey };
+  private createAuthHeaders(config: ServiceConfig): Record<string, string> {
+    if (config.authType === 'api-key') {
+      return { 'api-key': config.apiKey };
     }
-    return { Authorization: `Bearer ${this.apiKey}` };
+    return { Authorization: `Bearer ${config.apiKey}` };
   }
 
-  private getTtsAuthHeaders(): Record<string, string> {
-    if (this.ttsAuthType === 'api-key') {
-      return { 'api-key': this.ttsApiKey };
-    }
-    return { Authorization: `Bearer ${this.ttsApiKey}` };
-  }
-
-  async chat(question: string): Promise<ChatResponseDto> {
+  async chat(
+    question: string,
+    recipeContext?: RecipeContextDto,
+  ): Promise<ChatResponseDto> {
     try {
-      console.log(`[ChatService] Requesting AI model: ${this.model}`);
-      console.log(`[ChatService] Base URL: ${this.baseURL}`);
-      console.log(`[ChatService] Question: ${question}`);
+      this.logger.debug(`Processing chat request, model: ${this.chatConfig.model}`);
+
+      const messages: OpenAIMessage[] = [];
+
+      if (recipeContext) {
+        const systemPrompt = this.buildRecipeSystemPrompt(recipeContext);
+        messages.push({
+          role: 'system',
+          content: systemPrompt,
+        });
+        this.logger.debug('Added recipe context as system prompt');
+      }
+
+      messages.push({
+        role: 'user',
+        content: question,
+      });
 
       const requestData: OpenAIRequest = {
-        model: this.model,
-        messages: [
-          {
-            role: 'user',
-            content: question,
-          },
-        ],
+        model: this.chatConfig.model,
+        messages,
       };
 
-      const url = `${this.baseURL}/chat/completions`;
-      console.log(`[ChatService] Request URL: ${url}`);
+      const url = `${this.chatConfig.baseURL}/chat/completions`;
 
       const response = await axios.post<OpenAIResponse>(url, requestData, {
         headers: {
           'Content-Type': 'application/json',
-          ...this.getAuthHeaders(),
+          ...this.createAuthHeaders(this.chatConfig),
         },
         timeout: 120000,
       });
 
-      console.log(`[ChatService] Response status: ${response.status}`);
+      this.logger.debug(`Chat response status: ${response.status}`);
 
       if (response.data.error) {
         return {
@@ -127,30 +148,7 @@ export class ChatService {
         data: content,
       };
     } catch (error) {
-      console.error('[ChatService] Error occurred:', error);
-
-      if (axios.isAxiosError(error)) {
-        const axiosError = error as AxiosError;
-        console.error('[ChatService] Axios error details:', {
-          message: axiosError.message,
-          code: axiosError.code,
-          status: axiosError.response?.status,
-          data: axiosError.response?.data,
-        });
-
-        const errorMessage =
-          axiosError.response?.data || axiosError.message || '请求 AI 服务失败';
-
-        return {
-          success: false,
-          message: errorMessage as string,
-        };
-      }
-
-      return {
-        success: false,
-        message: '未知错误',
-      };
+      return this.handleAxiosError(error, 'Chat');
     }
   }
 
@@ -158,24 +156,27 @@ export class ChatService {
     messages: Array<{ role: 'user' | 'assistant'; content: string }>,
   ): Promise<{ data: Buffer; contentType: string }> {
     try {
-      const url = `${this.ttsBaseURL}/chat/completions`;
+      if (!this.ttsConfig.apiKey || !this.ttsConfig.baseURL || !this.ttsConfig.model) {
+        throw new Error('TTS service is not properly configured');
+      }
+
+      const url = `${this.ttsConfig.baseURL}/chat/completions`;
 
       const requestData = {
-        model: this.ttsModel,
-        messages: messages,
+        model: this.ttsConfig.model,
+        messages,
         audio: {
           format: 'wav',
           voice: 'mimo_default',
         },
       };
 
-      console.log('[TTS] Request URL:', url);
-      console.log('[TTS] Request Data:', JSON.stringify(requestData, null, 2));
+      this.logger.debug(`TTS request to ${this.ttsConfig.model}`);
 
       const response = await axios.post(url, requestData, {
         headers: {
           'Content-Type': 'application/json',
-          ...this.getTtsAuthHeaders(),
+          ...this.createAuthHeaders(this.ttsConfig),
         },
         responseType: 'arraybuffer',
         timeout: 120000,
@@ -191,16 +192,82 @@ export class ChatService {
     } catch (error) {
       if (axios.isAxiosError(error)) {
         const axiosError = error as AxiosError;
-        console.error('[TTS] Error status:', axiosError.response?.status);
-        console.error(
-          '[TTS] Error data:',
-          axiosError.response?.data?.toString(),
-        );
+        this.logger.error(`TTS request failed`, error);
+        
         throw new Error(
           `TTS 请求失败: ${axiosError.response?.status || axiosError.message}`,
         );
       }
+      
+      this.logger.error('TTS unknown error', error instanceof Error ? error : undefined);
       throw new Error('TTS 未知错误');
     }
+  }
+
+  private buildRecipeSystemPrompt(context: RecipeContextDto): string {
+    const parts: string[] = [
+      '你是一个烹饪助手。用户正在查看以下菜谱，请根据菜谱信息回答用户的问题。',
+      '',
+    ];
+
+    if (context.title) {
+      parts.push(`菜谱名称：${context.title}`);
+    }
+
+    if (context.description) {
+      parts.push(`简介：${context.description}`);
+    }
+
+    if (context.difficulty) {
+      parts.push(`难度：${context.difficulty}`);
+    }
+
+    if (context.time) {
+      parts.push(`烹饪时间：${context.time}`);
+    }
+
+    if (context.ingredients && context.ingredients.length > 0) {
+      parts.push('', '食材：');
+      context.ingredients.forEach((ingredient) => {
+        parts.push(`- ${ingredient}`);
+      });
+    }
+
+    if (context.steps && context.steps.length > 0) {
+      parts.push('', '步骤：');
+      context.steps.forEach((step) => {
+        parts.push(step);
+      });
+    }
+
+    return parts.join('\n');
+  }
+
+  private handleAxiosError(error: unknown, context: string): ChatResponseDto {
+    if (axios.isAxiosError(error)) {
+      const axiosError = error as AxiosError;
+      
+      this.logger.error(
+        `${context} request failed: ${axiosError.message}`,
+        axiosError.stack,
+      );
+
+      const errorMessage =
+        (axiosError.response?.data as any)?.message ||
+        axiosError.message ||
+        `请求${context}服务失败`;
+
+      return {
+        success: false,
+        message: errorMessage,
+      };
+    }
+
+    this.logger.error(`${context} unexpected error`, error instanceof Error ? error : undefined);
+
+    return {
+      success: false,
+      message: '未知错误',
+    };
   }
 }

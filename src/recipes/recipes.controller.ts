@@ -1,120 +1,213 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { 
+  Controller, 
+  Get, 
+  Post, 
+  Body, 
+  Query,
+  Res,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
+import { Response } from 'express';
 import { RecipesService } from './recipes.service';
+import { ChatService } from '../chat/chat.service';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  ChatRequestDto,
+  ChatResponseDto,
+  TtsConversationDto,
+  RecipeQueryDto,
+  RecipeByTagsQueryDto,
+} from '../chat/dto/chat.dto';
+import { Logger } from '@nestjs/common';
 
 @ApiTags('Recipes')
 @Controller()
 export class RecipesController {
-  constructor(private readonly recipesService: RecipesService) {}
+  private readonly logger = new Logger(RecipesController.name);
+
+  constructor(
+    private readonly recipesService: RecipesService,
+    private readonly chatService: ChatService,
+  ) {}
 
   @Get('getRecipe')
-  @ApiOperation({ summary: '根据关键字搜索菜谱' })
-  @ApiQuery({
-    name: 'keyword',
-    required: false,
-    description: '搜索关键字（支持多关键字，以逗号、空格或顿号分隔）',
-  })
-  @ApiQuery({
-    name: 'category_cn',
-    required: false,
-    description: '菜谱分类',
-  })
-  @ApiQuery({
-    name: 'tag',
-    required: false,
-    description: '菜谱标签',
-  })
-  @ApiQuery({
-    name: 'page',
-    required: false,
-    description: '页码（从1开始）',
-  })
-  @ApiQuery({
-    name: 'limit',
-    required: false,
-    description: '每页数量',
-  })
-  async getRecipe(
-    @Query('keyword') keyword?: string,
-    @Query('category_cn') category_cn?: string,
-    @Query('tag') tag?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
-    const pageNum = page ? parseInt(page, 10) : undefined;
-    const limitNum = limit ? parseInt(limit, 10) : undefined;
-    return this.recipesService.findByKeyword(
-      keyword,
-      category_cn,
-      tag,
-      pageNum,
-      limitNum,
-    );
+  @ApiOperation({ summary: 'Search recipes by keyword' })
+  async getRecipe(@Query() query: RecipeQueryDto) {
+    try {
+      return await this.recipesService.findByKeyword(
+        query.keyword,
+        query.category_cn,
+        query.tag,
+        query.page,
+        query.limit,
+      );
+    } catch (error) {
+      this.logger.error('Failed to search recipes', error instanceof Error ? error : undefined);
+      throw new HttpException(
+        error instanceof Error ? error.message : 'Search failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 
   @Get('randomRecipe')
-  @ApiOperation({ summary: '随机获取两道不重复的菜谱（排除半成品和调料）' })
+  @ApiOperation({ summary: 'Get 2 random non-repeating recipes (exclude semi-finished and seasoning)' })
   async randomRecipe() {
-    return this.recipesService.randomRecipe();
+    try {
+      return await this.recipesService.randomRecipe();
+    } catch (error) {
+      this.logger.error('Failed to get random recipe', error instanceof Error ? error : undefined);
+      throw new HttpException(
+        'Failed to get random recipe',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 
   @Get('getBabyFood')
-  @ApiOperation({ summary: '获取所有婴儿食品菜谱' })
+  @ApiOperation({ summary: 'Get all baby food recipes' })
   async getBabyFood() {
-    return this.recipesService.getBabyFood();
+    try {
+      return await this.recipesService.getBabyFood();
+    } catch (error) {
+      this.logger.error('Failed to get baby food', error instanceof Error ? error : undefined);
+      throw new HttpException(
+        'Failed to get baby food recipes',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 
   @Get('getRecipeByTags')
-  @ApiOperation({ summary: '根据标签获取随机菜谱' })
-  @ApiQuery({
-    name: 'tags',
-    required: true,
-    description: '标签关键字，如"煮"',
-  })
-  @ApiQuery({
-    name: 'title',
-    required: false,
-    description: '排除的菜谱标题',
-  })
-  @ApiQuery({
-    name: 'category_cn',
-    required: false,
-    description: '菜谱分类，用于获取同分类数据',
-  })
-  async getRecipeByTags(
-    @Query('tags') tags: string,
-    @Query('title') title?: string,
-    @Query('category_cn') category_cn?: string,
-  ) {
-    return this.recipesService.findByTags(tags, title, category_cn);
+  @ApiOperation({ summary: 'Get random recipes by tags' })
+  async getRecipeByTags(@Query() query: RecipeByTagsQueryDto) {
+    try {
+      return await this.recipesService.findByTags(query.tags, query.title, query.category_cn);
+    } catch (error) {
+      this.logger.error('Failed to get recipes by tags', error instanceof Error ? error : undefined);
+      throw new HttpException(
+        'Failed to get recipes by tags',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 
   @Get('getTips')
-  @ApiOperation({ summary: '获取所有提示列表' })
+  @ApiOperation({ summary: 'Get all tips list' })
   async getTips() {
-    return this.recipesService.getTips();
+    try {
+      return await this.recipesService.getTips();
+    } catch (error) {
+      this.logger.error('Failed to get tips', error instanceof Error ? error : undefined);
+      throw new HttpException(
+        'Failed to get tips',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 
   @Get('tipsDetail')
-  @ApiOperation({ summary: '获取提示详情' })
-  @ApiQuery({
-    name: 'id',
-    required: true,
-    description: '提示ID',
-  })
+  @ApiOperation({ summary: 'Get tip details' })
   async getTipsDetail(@Query('id') id: string) {
-    return this.recipesService.getTipsDetail(id);
+    if (!id) {
+      throw new HttpException('ID is required', HttpStatus.BAD_REQUEST);
+    }
+
+    try {
+      const result = await this.recipesService.getTipsDetail(id);
+      
+      if (!result) {
+        throw new HttpException('Tip not found', HttpStatus.NOT_FOUND);
+      }
+      
+      return result;
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      
+      this.logger.error('Failed to get tip detail', error instanceof Error ? error : undefined);
+      throw new HttpException(
+        'Failed to get tip detail',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 
   @Get('getCategories')
-  @ApiOperation({ summary: '获取所有菜谱分类' })
+  @ApiOperation({ summary: 'Get all recipe categories' })
   async getCategories() {
-    return this.recipesService.getCategoryStats();
+    try {
+      return await this.recipesService.getCategoryStats();
+    } catch (error) {
+      this.logger.error('Failed to get categories', error instanceof Error ? error : undefined);
+      throw new HttpException(
+        'Failed to get categories',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 
   @Get('getTags')
-  @ApiOperation({ summary: '获取所有菜谱标签' })
+  @ApiOperation({ summary: 'Get all recipe tags' })
   async getTags() {
-    return this.recipesService.getTagsStats();
+    try {
+      return await this.recipesService.getTagsStats();
+    } catch (error) {
+      this.logger.error('Failed to get tags', error instanceof Error ? error : undefined);
+      throw new HttpException(
+        'Failed to get tags',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+}
+
+@ApiTags('Chat')
+@Controller('chat')
+export class ChatController {
+  private readonly logger = new Logger(ChatController.name);
+
+  constructor(private readonly chatService: ChatService) {}
+
+  @Post()
+  @ApiOperation({ summary: 'AI chat interface' })
+  async chat(@Body() chatRequestDto: ChatRequestDto): Promise<ChatResponseDto> {
+    try {
+      return await this.chatService.chat(
+        chatRequestDto.question,
+        chatRequestDto.recipe_context,
+      );
+    } catch (error) {
+      this.logger.error('Chat request failed', error instanceof Error ? error : undefined);
+      throw new HttpException(
+        error instanceof Error ? error.message : 'Chat request failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  @Post('tts')
+  @ApiOperation({ summary: 'TTS voice synthesis interface' })
+  async tts(
+    @Body() ttsRequestDto: TtsConversationDto,
+    @Res() res: Response,
+  ): Promise<void> {
+    try {
+      const result = await this.chatService.tts(ttsRequestDto.messages);
+      
+      res.setHeader('Content-Type', result.contentType);
+      res.setHeader('Content-Length', result.data.length);
+      res.send(result.data);
+    } catch (error) {
+      this.logger.error('TTS request failed', error instanceof Error ? error : undefined);
+      
+      res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
+        success: false,
+        message: error instanceof Error ? error.message : 'TTS synthesis failed',
+        timestamp: new Date().toISOString(),
+      });
+    }
   }
 }

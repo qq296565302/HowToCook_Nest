@@ -1,12 +1,22 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Recipe, RecipeDocument } from '../schemas/recipe.schema';
 import { Tips, TipsDocument } from '../schemas/tips.schema';
 import { DbHelper } from '../utils/db-helper';
 
+interface RecipeFilter {
+  [key: string]: unknown;
+  category_cn?: string | { $nin: string[] };
+  category_code?: string;
+  tags?: { $in: string[] } | { $regex: RegExp; $options?: string };
+  title?: { $ne: string } | { $all: RegExp[] };
+  $or?: Array<{ title?: { $all: RegExp[] }; $and?: Array<{ 'ingredients.name'?: { $regex: RegExp } }> }>;
+}
+
 @Injectable()
 export class RecipesService {
+  private readonly logger = new Logger(RecipesService.name);
   private dbHelper: DbHelper<RecipeDocument>;
 
   constructor(
@@ -18,17 +28,6 @@ export class RecipesService {
     this.dbHelper = new DbHelper(this.recipeModel as any);
   }
 
-  /**
-   * 根据关键字模糊查询菜谱
-   * 支持多关键字，分隔符支持：, ， 空格 、
-   * 查询逻辑：Title 同时包含所有关键字 OR Ingredients 列表同时包含所有关键字
-   * @param keyword 搜索关键字
-   * @param category_cn 菜谱分类
-   * @param tag 菜谱标签
-   * @param page 页码（从1开始）
-   * @param limit 每页数量
-   * @returns 匹配的菜谱列表
-   */
   async findByKeyword(
     keyword?: string,
     category_cn?: string,
@@ -36,7 +35,7 @@ export class RecipesService {
     page?: number,
     limit?: number,
   ): Promise<Recipe[]> {
-    const filter: any = {};
+    const filter: RecipeFilter = {};
 
     if (category_cn) {
       filter.category_cn = category_cn;
@@ -51,6 +50,7 @@ export class RecipesService {
       const keywords = keyword
         .split(/[,，\s、]+/)
         .filter((k) => k.trim().length > 0);
+      
       if (keywords.length > 0) {
         regexes = keywords.map((k) => new RegExp(k, 'i'));
 
@@ -58,7 +58,7 @@ export class RecipesService {
           'ingredients.name': { $regex: r },
         }));
 
-        (filter as { $or?: any[] }).$or = [
+        filter.$or = [
           { title: { $all: regexes } },
           { $and: ingredientConditions },
         ];
@@ -81,28 +81,24 @@ export class RecipesService {
     return results;
   }
 
-  // 可以暴露 dbHelper 以供其他操作，或者封装其他 CRUD 方法
-  getHelper() {
+  getHelper(): DbHelper<RecipeDocument> {
     return this.dbHelper;
   }
 
-  /**
-   * 随机获取两道不重复的菜谱
-   * 排除 category_cn 为"半成品"或"调料"的数据
-   * @returns 随机菜谱数组
-   */
   async randomRecipe(): Promise<Recipe[]> {
-    const filter = {
-      category_cn: { $nin: ['半成品', '调料'] },
+    const filter: RecipeFilter = {
+      category_cn: { $nin: ['半成品', '调料'] } as any,
     };
-    const results = await this.dbHelper.sampleWithFilter(filter, 2);
-    return results || [];
+    
+    try {
+      const results = await this.dbHelper.sampleWithFilter(filter, 2);
+      return results || [];
+    } catch (error) {
+      this.logger.error('Failed to get random recipes', error instanceof Error ? error : undefined);
+      throw error;
+    }
   }
 
-  /**
-   * 获取所有婴儿食品菜谱
-   * @returns 婴儿食品菜谱列表
-   */
   async getBabyFood(): Promise<Recipe[]> {
     return this.dbHelper.findAll({ category_code: 'baby_food' });
   }
@@ -116,8 +112,8 @@ export class RecipesService {
       return [];
     }
 
-    const filter: any = {
-      tags: { $regex: tags, $options: 'i' },
+    const filter: RecipeFilter = {
+      tags: { $regex: new RegExp(tags, 'i') },
     };
 
     if (excludeTitle) {
@@ -135,8 +131,7 @@ export class RecipesService {
       return [];
     }
 
-    const shuffled = allMatches.sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, maxCount);
+    return this.shuffleArray(allMatches).slice(0, maxCount);
   }
 
   async getTips(): Promise<Tips[]> {
@@ -148,22 +143,44 @@ export class RecipesService {
   }
 
   async getTipsDetail(id: string): Promise<Tips | null> {
+    if (!Types.ObjectId.isValid(id)) {
+      this.logger.warn(`Invalid ObjectId format: ${id}`);
+      return null;
+    }
+
     return this.tipsModel.findOne({ _id: id }).lean().exec();
   }
 
   async getCategoryStats(): Promise<{ categories: string[]; count: number }> {
     const categories = await this.recipeModel.distinct('category_cn');
+    const filteredCategories = categories.filter(
+      (c) => c && c.trim().length > 0,
+    );
+
     return {
-      categories: categories.filter((c) => c && c.trim().length > 0),
-      count: categories.filter((c) => c && c.trim().length > 0).length,
+      categories: filteredCategories,
+      count: filteredCategories.length,
     };
   }
 
   async getTagsStats(): Promise<{ tags: string[]; count: number }> {
     const tags = await this.recipeModel.distinct('tags');
+    const filteredTags = tags.filter((t) => t && t.trim().length > 0);
+
     return {
-      tags: tags.filter((t) => t && t.trim().length > 0),
-      count: tags.filter((t) => t && t.trim().length > 0).length,
+      tags: filteredTags,
+      count: filteredTags.length,
     };
+  }
+
+  private shuffleArray<T>(array: T[]): T[] {
+    const shuffled = [...array];
+    
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    return shuffled;
   }
 }
