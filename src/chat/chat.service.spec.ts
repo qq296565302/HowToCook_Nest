@@ -29,7 +29,9 @@ describe('ChatService', () => {
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn((key: string) => mockConfig[key as keyof typeof mockConfig]),
+            get: jest.fn(
+              (key: string) => mockConfig[key as keyof typeof mockConfig],
+            ),
           },
         },
       ],
@@ -220,7 +222,9 @@ describe('ChatService', () => {
       await service.chat('这道菜的卡路里是多少？', fullContext);
 
       const callArgs = mockedAxios.post.mock.calls[0];
-      const requestData = callArgs[1] as { messages: Array<{ role: string; content: string }> };
+      const requestData = callArgs[1] as {
+        messages: Array<{ role: string; content: string }>;
+      };
       const systemMessage = requestData.messages.find(
         (m: any) => m.role === 'system',
       );
@@ -244,7 +248,7 @@ describe('ChatService', () => {
         headers: {
           'content-type': 'audio/wav',
         },
-        data: audioBuffer.buffer as ArrayBuffer,
+        data: audioBuffer.buffer,
       };
 
       mockedAxios.post.mockResolvedValueOnce(mockResponse);
@@ -278,7 +282,8 @@ describe('ChatService', () => {
         ],
       }).compile();
 
-      const serviceWithIncompleteConfig = moduleWithIncompleteConfig.get<ChatService>(ChatService);
+      const serviceWithIncompleteConfig =
+        moduleWithIncompleteConfig.get<ChatService>(ChatService);
 
       await expect(
         serviceWithIncompleteConfig.tts([
@@ -293,7 +298,7 @@ describe('ChatService', () => {
 
       mockedAxios.post.mockResolvedValueOnce({
         headers: { 'content-type': 'audio/wav' },
-        data: audioBuffer.buffer as ArrayBuffer,
+        data: audioBuffer.buffer,
       });
 
       await service.tts([
@@ -322,17 +327,16 @@ describe('ChatService', () => {
         }),
       };
 
-      expect(
-        async () =>
-          Test.createTestingModule({
-            providers: [
-              ChatService,
-              {
-                provide: ConfigService,
-                useValue: invalidConfigService,
-              },
-            ],
-          }).compile(),
+      expect(async () =>
+        Test.createTestingModule({
+          providers: [
+            ChatService,
+            {
+              provide: ConfigService,
+              useValue: invalidConfigService,
+            },
+          ],
+        }).compile(),
       );
     });
   });

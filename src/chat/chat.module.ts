@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ChatService } from './chat.service';
-import { ChatController } from '../recipes/recipes.controller';
+import { ChatController } from './chat.controller';
 
 @Module({
   controllers: [ChatController],

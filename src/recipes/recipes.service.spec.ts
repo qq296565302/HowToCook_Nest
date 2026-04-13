@@ -1,4 +1,3 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { RecipesService } from './recipes.service';
 import { DbHelper } from '../utils/db-helper';
 
@@ -15,7 +14,7 @@ describe('RecipesService', () => {
     ingredients: [{ name: 'salt', amount: '1g' }],
   };
 
-  beforeEach(async () => {
+  beforeEach(() => {
     mockDbHelper = {
       findAll: jest.fn(),
       findOne: jest.fn(),
@@ -40,7 +39,10 @@ describe('RecipesService', () => {
 
   describe('randomRecipe', () => {
     it('should return array of recipes', async () => {
-      mockDbHelper.sampleWithFilter.mockResolvedValueOnce([mockRecipe, { ...mockRecipe, _id: 'id2' }]);
+      mockDbHelper.sampleWithFilter.mockResolvedValueOnce([
+        mockRecipe,
+        { ...mockRecipe, _id: 'id2' },
+      ]);
 
       const result = await service.randomRecipe();
 
@@ -141,14 +143,16 @@ describe('RecipesService', () => {
 
       await service.getBabyFood();
 
-      expect(mockDbHelper.findAll).toHaveBeenCalledWith({ category_code: 'baby_food' });
+      expect(mockDbHelper.findAll).toHaveBeenCalledWith({
+        category_code: 'baby_food',
+      });
     });
   });
 
   describe('shuffleArray (private method)', () => {
     it('should shuffle array and maintain same length', async () => {
       const originalArray = [1, 2, 3, 4, 5];
-      
+
       const mockRecipes = Array(3)
         .fill(null)
         .map((_, i) => ({ ...mockRecipe, _id: `id-${i}` }));

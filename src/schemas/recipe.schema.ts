@@ -7,8 +7,6 @@ export type RecipeDocument = HydratedDocument<Recipe>;
 export class Ingredient {
   @Prop()
   name: string;
-
-  // 可以在此处添加其他字段，如用量等
 }
 
 export const IngredientSchema = SchemaFactory.createForClass(Ingredient);
@@ -18,14 +16,29 @@ export class Recipe {
   @Prop()
   title: string;
 
+  @Prop()
+  description: string;
+
+  @Prop()
+  difficulty: string;
+
+  @Prop()
+  time: string;
+
   @Prop({ type: [IngredientSchema] })
   ingredients: Ingredient[];
+
+  @Prop({ type: [String], default: [] })
+  steps: string[];
 
   @Prop({ type: [String], default: [] })
   tags: string[];
 
   @Prop()
   category_cn: string;
+
+  @Prop()
+  category_code: string;
 }
 
 export const RecipeSchema = SchemaFactory.createForClass(Recipe);

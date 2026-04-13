@@ -11,7 +11,10 @@ interface RecipeFilter {
   category_code?: string;
   tags?: { $in: string[] } | { $regex: RegExp; $options?: string };
   title?: { $ne: string } | { $all: RegExp[] };
-  $or?: Array<{ title?: { $all: RegExp[] }; $and?: Array<{ 'ingredients.name'?: { $regex: RegExp } }> }>;
+  $or?: Array<{
+    title?: { $all: RegExp[] };
+    $and?: Array<{ 'ingredients.name'?: { $regex: RegExp } }>;
+  }>;
 }
 
 @Injectable()
@@ -50,7 +53,7 @@ export class RecipesService {
       const keywords = keyword
         .split(/[,，\s、]+/)
         .filter((k) => k.trim().length > 0);
-      
+
       if (keywords.length > 0) {
         regexes = keywords.map((k) => new RegExp(k, 'i'));
 
@@ -89,12 +92,15 @@ export class RecipesService {
     const filter: RecipeFilter = {
       category_cn: { $nin: ['半成品', '调料'] } as any,
     };
-    
+
     try {
       const results = await this.dbHelper.sampleWithFilter(filter, 2);
       return results || [];
     } catch (error) {
-      this.logger.error('Failed to get random recipes', error instanceof Error ? error : undefined);
+      this.logger.error(
+        'Failed to get random recipes',
+        error instanceof Error ? error : undefined,
+      );
       throw error;
     }
   }
@@ -175,7 +181,7 @@ export class RecipesService {
 
   private shuffleArray<T>(array: T[]): T[] {
     const shuffled = [...array];
-    
+
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];

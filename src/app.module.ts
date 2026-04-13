@@ -6,13 +6,16 @@ import { AppService } from './app.service';
 import { RecipesModule } from './recipes/recipes.module';
 import { ChatModule } from './chat/chat.module';
 import { StatusModule } from './status/status.module';
-import { loadEnvConfig } from './config/env.config';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [() => loadEnvConfig()],
+      envFilePath: [
+        `.env.${process.env.NODE_ENV || 'development'}`,
+        '.env.local',
+        '.env',
+      ],
     }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],

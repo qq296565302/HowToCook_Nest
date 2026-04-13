@@ -1,5 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, IsArray, ValidateNested, IsOptional, IsInt, Min, Max } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsString,
+  IsArray,
+  ValidateNested,
+  IsOptional,
+  IsInt,
+  Min,
+  Max,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class RecipeContextDto {
@@ -22,7 +31,6 @@ export class RecipeContextDto {
   @ApiProperty({
     description: 'Difficulty level',
     example: '中等',
-    enum: ['简单', '中等', '困难'],
   })
   @IsOptional()
   @IsString()
@@ -63,14 +71,50 @@ export class RecipeContextDto {
   steps?: string[];
 }
 
+export class ChatMessageDto {
+  @ApiProperty({
+    description: 'Message role',
+    example: 'user',
+    enum: ['user', 'assistant'],
+  })
+  @IsString()
+  @IsNotEmpty()
+  role: 'user' | 'assistant';
+
+  @ApiProperty({
+    description: 'Message content',
+    example: '红烧肉怎么做？',
+  })
+  @IsString()
+  @IsNotEmpty()
+  content: string;
+}
+
 export class ChatRequestDto {
   @ApiProperty({
-    description: 'User question',
-    example: 'How to cook braised pork?',
+    description: 'User question (current turn)',
+    example: '这道菜可以少放点糖吗？',
   })
   @IsNotEmpty()
   @IsString()
   question: string;
+
+  @ApiProperty({
+    description: 'Conversation history messages',
+    type: [ChatMessageDto],
+    required: false,
+    example: [
+      { role: 'user', content: '红烧肉怎么做？' },
+      { role: 'assistant', content: '红烧肉的做法如下...' },
+      { role: 'user', content: '需要准备哪些调料？' },
+      { role: 'assistant', content: '主要需要冰糖、生抽...' },
+    ],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ChatMessageDto)
+  messages?: ChatMessageDto[];
 
   @ApiProperty({
     description: 'Recipe context information (optional)',
@@ -138,7 +182,10 @@ export class TtsConversationDto {
     type: [TtsMessageDto],
     example: [
       { role: 'user', content: 'Hello, how is the weather today?' },
-      { role: 'assistant', content: 'The weather is great today, sunny and bright.' },
+      {
+        role: 'assistant',
+        content: 'The weather is great today, sunny and bright.',
+      },
     ],
   })
   @IsArray()
@@ -149,7 +196,8 @@ export class TtsConversationDto {
 
 export class RecipeQueryDto {
   @ApiProperty({
-    description: 'Search keyword (supports multiple keywords separated by comma, space or Chinese comma)',
+    description:
+      'Search keyword (supports multiple keywords separated by comma, space or Chinese comma)',
     required: false,
   })
   @IsOptional()

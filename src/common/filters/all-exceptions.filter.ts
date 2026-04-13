@@ -24,23 +24,20 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       const exceptionResponse = exception.getResponse();
-      
+
       if (typeof exceptionResponse === 'string') {
         message = exceptionResponse;
       } else if (typeof exceptionResponse === 'object') {
         message = (exceptionResponse as any).message || message;
         errorDetails = (exceptionResponse as any).error || null;
-        
+
         if (Array.isArray(message)) {
           message = message.join('; ');
         }
       }
     } else if (exception instanceof Error) {
       message = exception.message;
-      this.logger.error(
-        `${request.method} ${request.url}`,
-        exception.stack,
-      );
+      this.logger.error(`${request.method} ${request.url}`, exception.stack);
     }
 
     const errorResponse = {

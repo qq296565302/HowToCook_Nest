@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios, { AxiosError } from 'axios';
-import { ChatResponseDto, RecipeContextDto } from './dto/chat.dto';
+import { ChatResponseDto, RecipeContextDto, ChatMessageDto } from './dto/chat.dto';
 
 interface OpenAIMessage {
   role: 'user' | 'assistant' | 'system';
@@ -37,7 +37,7 @@ interface ServiceConfig {
 @Injectable()
 export class ChatService {
   private readonly logger = new Logger(ChatService.name);
-  
+
   private readonly chatConfig: ServiceConfig;
   private readonly ttsConfig: ServiceConfig;
 
@@ -59,9 +59,7 @@ export class ChatService {
   }
 
   private validateRequiredConfigs(): void {
-    const requiredFields = [
-      { config: this.chatConfig, name: 'OPENAI' },
-    ];
+    const requiredFields = [{ config: this.chatConfig, name: 'OPENAI' }];
 
     for (const { config, name } of requiredFields) {
       if (!config.apiKey) {
@@ -90,29 +88,44 @@ export class ChatService {
   async chat(
     question: string,
     recipeContext?: RecipeContextDto,
+    messages?: ChatMessageDto[],
   ): Promise<ChatResponseDto> {
     try {
-      this.logger.debug(`Processing chat request, model: ${this.chatConfig.model}`);
+      this.logger.debug(
+        `Processing chat request, model: ${this.chatConfig.model}`,
+      );
 
-      const messages: OpenAIMessage[] = [];
+      const assembledMessages: OpenAIMessage[] = [];
 
       if (recipeContext) {
         const systemPrompt = this.buildRecipeSystemPrompt(recipeContext);
-        messages.push({
+        assembledMessages.push({
           role: 'system',
           content: systemPrompt,
         });
         this.logger.debug('Added recipe context as system prompt');
       }
 
-      messages.push({
+      if (messages && messages.length > 0) {
+        for (const msg of messages) {
+          assembledMessages.push({
+            role: msg.role,
+            content: msg.content,
+          });
+        }
+        this.logger.debug(
+          `Added ${messages.length} history messages`,
+        );
+      }
+
+      assembledMessages.push({
         role: 'user',
         content: question,
       });
 
       const requestData: OpenAIRequest = {
         model: this.chatConfig.model,
-        messages,
+        messages: assembledMessages,
       };
 
       const url = `${this.chatConfig.baseURL}/chat/completions`;
@@ -156,7 +169,11 @@ export class ChatService {
     messages: Array<{ role: 'user' | 'assistant'; content: string }>,
   ): Promise<{ data: Buffer; contentType: string }> {
     try {
-      if (!this.ttsConfig.apiKey || !this.ttsConfig.baseURL || !this.ttsConfig.model) {
+      if (
+        !this.ttsConfig.apiKey ||
+        !this.ttsConfig.baseURL ||
+        !this.ttsConfig.model
+      ) {
         throw new Error('TTS service is not properly configured');
       }
 
@@ -193,13 +210,16 @@ export class ChatService {
       if (axios.isAxiosError(error)) {
         const axiosError = error as AxiosError;
         this.logger.error(`TTS request failed`, error);
-        
+
         throw new Error(
           `TTS 请求失败: ${axiosError.response?.status || axiosError.message}`,
         );
       }
-      
-      this.logger.error('TTS unknown error', error instanceof Error ? error : undefined);
+
+      this.logger.error(
+        'TTS unknown error',
+        error instanceof Error ? error : undefined,
+      );
       throw new Error('TTS 未知错误');
     }
   }
@@ -246,7 +266,7 @@ export class ChatService {
   private handleAxiosError(error: unknown, context: string): ChatResponseDto {
     if (axios.isAxiosError(error)) {
       const axiosError = error as AxiosError;
-      
+
       this.logger.error(
         `${context} request failed: ${axiosError.message}`,
         axiosError.stack,
@@ -263,7 +283,10 @@ export class ChatService {
       };
     }
 
-    this.logger.error(`${context} unexpected error`, error instanceof Error ? error : undefined);
+    this.logger.error(
+      `${context} unexpected error`,
+      error instanceof Error ? error : undefined,
+    );
 
     return {
       success: false,

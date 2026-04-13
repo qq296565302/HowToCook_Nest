@@ -25,7 +25,7 @@ export class SecureLogger {
 
   static maskSensitiveData(data: string): string {
     let masked = data;
-    
+
     for (const pattern of SENSITIVE_PATTERNS) {
       masked = masked.replace(pattern, '[REDACTED]');
     }
@@ -35,7 +35,7 @@ export class SecureLogger {
 
   static maskObject(obj: Record<string, unknown>): Record<string, unknown> {
     const masked = { ...obj };
-    
+
     for (const key of Object.keys(masked)) {
       if (SENSITIVE_FIELDS.some((field) => key.toLowerCase().includes(field))) {
         (masked as any)[key] = '[REDACTED]';

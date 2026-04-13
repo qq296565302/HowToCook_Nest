@@ -42,7 +42,7 @@ async function bootstrap() {
     .addTag('Chat')
     .addTag('Status')
     .build();
-  
+
   const document = SwaggerModule.createDocument(app, config, {
     extraModels: [],
   });
